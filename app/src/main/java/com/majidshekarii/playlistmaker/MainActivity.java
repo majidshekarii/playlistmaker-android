@@ -3,6 +3,8 @@ package com.majidshekarii.playlistmaker;
 import android.annotation.SuppressLint;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -11,6 +13,7 @@ import android.webkit.WebViewClient;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.Player;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionToken;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -21,6 +24,19 @@ public class MainActivity extends AppCompatActivity {
     private ListenableFuture<MediaController> controllerFuture;
     private MediaController controller;
     private String pendingUrl, pendingTitle, pendingArtist;
+    private final Handler progressHandler = new Handler(Looper.getMainLooper());
+    private final Runnable progressSync = new Runnable() {
+        @Override public void run() {
+            if (controller != null && webView != null) {
+                long position = Math.max(0, controller.getCurrentPosition());
+                long duration = controller.getDuration() == androidx.media3.common.C.TIME_UNSET ? 0 : Math.max(0, controller.getDuration());
+                boolean playing = controller.isPlaying();
+                String js = "window.__nativeProgress && window.__nativeProgress(" + position + "," + duration + "," + playing + ")";
+                webView.evaluateJavascript(js, null);
+            }
+            progressHandler.postDelayed(this, 500);
+        }
+    };
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -42,6 +58,7 @@ public class MainActivity extends AppCompatActivity {
         controllerFuture.addListener(() -> {
             try {
                 controller = controllerFuture.get();
+                progressHandler.post(progressSync);
                 if (pendingUrl != null) playNative(pendingUrl, pendingTitle, pendingArtist);
             } catch (ExecutionException | InterruptedException e) {
                 android.util.Log.e("PlaylistMaker", "Media controller connection failed", e);
