@@ -245,6 +245,7 @@ let S=null,DL=null,ART=null;
 const ui={tab:'songs',sid:null,k:null,grps:{},qa:'',qp:'',qb:'',aq:'',sort:'added_desc',sortArt:'az',sortAlb:'az',yDesc:false,menu:false,pid:null,hist:[],md:null,cf:null,q:'',q2:'',del:false,url:ok(location.href)?location.href:''};
 const P={q:[],i:-1,sh:false,rp:0,lid:null,orig:[]},au=new Audio(),urls={};
 let nativePlaying=false,nativePaused=true,nativeDuration=0,nativePosition=0;
+window.__nativeProgress=(position,duration,playing)=>{nativePosition=position/1000;nativeDuration=duration/1000;nativePaused=!playing;const p=nativePosition,d=nativeDuration,k=$('#sk');$('#tc').textContent=fmt(p);$('#td').textContent=fmt(d);if(k&&!k.matches(':active')){k.value=d?Math.round(p/d*1000):0;k.style.setProperty('--p',(d?p/d*100:0)+'%')}updPlay();savePl()};
 (function(){let a=null,b=null;
  try{a=JSON.parse(localStorage.getItem('plm'))}catch(e){}
  try{b=JSON.parse($('#seed').textContent)}catch(e){}
